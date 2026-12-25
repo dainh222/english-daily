@@ -1,6 +1,6 @@
 # English mỗi ngày
 
-App học tiếng Anh offline: 60 bài (30 Data Engineer trong `data.js`, 30 giao tiếp trong `lessons.js`), 480 từ, kiểm tra, ôn tập ngắt quãng, chuỗi ngày học.
+App học tiếng Anh offline: 60 bài (30 Data Engineer trong `data.js`, 30 giao tiếp trong `lessons.js`), 480 từ; 20 bài đọc song ngữ (`readings.js`), 96 mẫu câu (`phrases.js`); flashcard, ghép cặp, nghe chép (`practice.js`), kiểm tra, ôn tập ngắt quãng, chuỗi ngày học.
 
 ## Cài lên iPhone
 iPhone chỉ cho chạy offline khi trang được tải qua HTTPS, nên cần đưa thư mục này lên mạng một lần.

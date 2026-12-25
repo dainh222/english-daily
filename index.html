@@ -16,11 +16,23 @@
 <nav>
   <button data-tab="home"><span>Hôm nay</span></button>
   <button data-tab="list"><span>Bài học</span></button>
-  <button data-tab="words"><span>Sổ từ</span></button>
-  <button data-tab="settings"><span>Cài đặt</span></button>
+  <button data-tab="practice"><span>Luyện tập</span></button>
+  <button data-tab="read"><span>Bài đọc</span></button>
+  <button data-tab="me"><span>Cá nhân</span></button>
 </nav>
+<script>
+// Mạng lỗi làm thiếu file thì báo và cho thử lại, thay vì để màn trắng
+addEventListener('load', () => {
+  const v = document.getElementById('view');
+  if (!v.innerHTML) v.innerHTML = '<div class="card center"><h1>Chưa tải được app</h1><p class="muted">Mạng có thể đang yếu. Tiến độ của bạn vẫn còn nguyên.</p><button class="primary" onclick="location.reload()">Thử lại</button></div>';
+});
+</script>
 <script src="lessons.js"></script>
 <script src="data.js"></script>
+<script src="readings.js"></script>
+<script src="phrases.js"></script>
+<script src="extra.js"></script>
+<script src="practice.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

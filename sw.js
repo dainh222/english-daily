@@ -1,6 +1,6 @@
 // Đổi số phiên bản mỗi khi sửa file để iPhone tải bản mới
-const CACHE = 'english-daily-v3';
-const FILES = ['./', 'index.html', 'style.css', 'lessons.js', 'data.js', 'app.js', 'manifest.json', 'icon-180.png', 'icon-512.png'];
+const CACHE = 'english-daily-v5';
+const FILES = ['./', 'index.html', 'style.css', 'lessons.js', 'data.js', 'readings.js', 'phrases.js', 'extra.js', 'practice.js', 'app.js', 'manifest.json', 'icon-180.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
