@@ -51,7 +51,7 @@ function confetti() {
   const box = document.createElement('div');
   box.className = 'confetti';
   box.innerHTML = Array.from({ length: 40 }, (_, i) =>
-    `<i style="left:${Math.random() * 100}%;background:hsl(${i * 47 % 360} 85% 60%);animation-delay:${Math.random() * .5}s"></i>`).join('');
+    `<i style="left:${Math.random() * 100}%;background:${['#0f5e4c', '#f0b429', '#7fc8b1', '#d9643a'][i % 4]};animation-delay:${Math.random() * .5}s"></i>`).join('');
   document.body.append(box);
   setTimeout(() => box.remove(), 3200);
 }
@@ -108,14 +108,14 @@ function phraseOfDay() {
 }
 function phrases() {
   render(`${backBtn('practice', 'Luyện tập')}<h1>Mẫu câu hay gặp</h1><p class="muted">${allPhrases().length} câu theo ${PHRASES.length} tình huống đi làm</p>
-    ${PHRASES.map((p, i) => `<button class="row ${state.phr[i] ? 'done' : ''}" data-i="${i}"><span class="num">${state.phr[i] ? icon('check') : i + 1}</span>
-      <span class="grow">${esc(p.t)}<br><small class="muted">${p.s.length} câu</small></span>${icon('next')}</button>`).join('')}`);
+    <div class="card rows">${PHRASES.map((p, i) => `<button class="row ${state.phr[i] ? 'done' : ''}" data-i="${i}"><span class="grow"><b>${esc(p.t)}</b><small class="en">${esc(plain(p.s[0].split('|')[0]))}</small></span>
+      ${state.phr[i] ? `<span class="tick">${icon('check')}</span>` : icon('next')}</button>`).join('')}</div>`);
   view.querySelectorAll('.row').forEach(b => b.onclick = () => phraseGroup(+b.dataset.i));
 }
 function phraseGroup(i) {
   const list = PHRASES[i].s.map(phrase);
   render(`${backBtn('phrases', 'Mẫu câu')}<h1>${esc(PHRASES[i].t)}</h1><p class="muted">Phần tô màu là cụm nên thuộc lòng.</p>
-    ${list.map(p => `<div class="card head"><p>${p.html}<br><span class="muted">${esc(p.vi)}</span></p>${say(p.en)}</div>`).join('')}
+    <div class="entries">${list.map(p => `<div class="phrase head"><div><p class="en">${p.html}</p><p class="muted">${esc(p.vi)}</p></div>${say(p.en)}</div>`).join('')}</div>
     <button class="primary" id="drill">Luyện ghép câu</button>`);
   $('drill').onclick = () => drill(i, list);
 }
@@ -140,11 +140,16 @@ function drill(i, list) {
 
 // ---- Bài đọc ----
 function reads() {
-  const n = Object.keys(state.read).length;
-  render(`<h1>Đọc song ngữ</h1><p class="muted">${n}/${READINGS.length} bài đã đọc</p>${bar(n, READINGS.length)}
-    ${['Dễ', 'Vừa', 'Khó'].map(lv => `<h2 class="track">${lv} <small class="muted">${{ Dễ: 'câu ngắn, từ quen', Vừa: 'câu dài hơn, thêm thuật ngữ', Khó: 'giống tài liệu thật' }[lv]}</small></h2>` + READINGS.map((r, i) => r.lv !== lv ? '' :
-      `<button class="row ${state.read[i] ? 'done' : ''}" data-i="${i}" style="--c:${COLORS[{ Dễ: 1, Vừa: 4, Khó: 3 }[lv]]}"><span class="num">${icon(state.read[i] ? 'check' : 'read')}</span>
-        <span class="grow">${esc(r.t)}<br><small class="muted">${esc(r.vi)}</small></span>${icon('next')}</button>`).join('')).join('')}`);
+  const n = Object.keys(state.read).length, k = nextRead(), f = READINGS[k];
+  const count = r => r.s.reduce((c, x) => c + x.split('|')[0].split(' ').length, 0);
+  render(`<h1>Đọc song ngữ</h1>
+    <button class="hero feature" id="feat"><p class="label">${n < READINGS.length ? 'Bài tiếp theo' : 'Đọc lại'} · ${f.lv}</p><h2 class="en">${esc(f.t)}</h2>
+      <p class="en lead-in">${esc(f.s[0].split('|')[0])}</p><span class="go">Đọc bài này${icon('next')}</span></button>
+    <div class="sum"><p><b>${n}</b> trên ${READINGS.length} bài đã đọc</p>${bar(n, READINGS.length)}</div>
+    ${['Dễ', 'Vừa', 'Khó'].map(lv => `<h2 class="track">${lv}</h2><div class="card rows">` + READINGS.map((r, i) => r.lv !== lv ? '' :
+      `<button class="row ${state.read[i] ? 'done' : ''}" data-i="${i}"><span class="grow"><b class="en">${esc(r.t)}</b><small>${esc(r.vi)}</small></span>
+        ${state.read[i] ? `<span class="tick">${icon('check')}</span>` : `<small class="cnt">${count(r)} từ</small>`}</button>`).join('') + '</div>').join('')}`);
+  $('feat').onclick = () => reading(k);
   view.querySelectorAll('.row').forEach(b => b.onclick = () => reading(+b.dataset.i));
 }
 const nextRead = () => { const i = READINGS.findIndex((_, k) => !state.read[k]); return i < 0 ? Math.floor(Math.random() * READINGS.length) : i; };
@@ -162,17 +167,17 @@ function lookup(w) {
   document.querySelector('.toast')?.remove();
   const t = document.createElement('div');
   t.className = 'toast head';
-  t.innerHTML = `<p><b>${esc(w.en)}</b> <span class="muted">${esc(w.ipa)}</span><br>${esc(w.vi)}</p>${say(w.en)}`;
+  t.innerHTML = `<p><b class="en lg">${esc(w.en)}</b> <span class="ipa">${esc(w.ipa)}</span><br>${esc(w.vi)}</p>${say(w.en)}`;
   document.body.append(t);
 }
 document.addEventListener('click', e => { if (!e.target.closest('.gl, .toast')) document.querySelector('.toast')?.remove(); });
 
 function reading(i) {
   const r = READINGS[i], s = r.s.map(x => x.split('|'));
-  render(`${backBtn('read', 'Bài đọc')}<h1>${esc(r.t)}</h1><p class="muted">${esc(r.vi)} · ${r.lv}</p>
+  render(`${backBtn('read', 'Bài đọc')}<header class="banner"><p>${r.lv}</p><h1 class="en">${esc(r.t)}</h1><p>${esc(r.vi)}</p></header>
     <div class="seg"><button id="both">Song ngữ</button><button id="only">Chỉ tiếng Anh</button></div>
     <button class="opt playall" id="play"></button>
-    <div class="card text" id="text">${s.map(([en, vi], k) => `<div class="sen" data-k="${k}"><div class="head"><p>${gloss(en)}</p>${say(en)}</div><p class="vi">${esc(vi)}</p></div>`).join('')}</div>
+    <div class="text" id="text">${s.map(([en, vi], k) => `<div class="sen" data-k="${k}"><div class="head"><p class="en">${gloss(en)}</p>${say(en)}</div><p class="vi">${esc(vi)}</p></div>`).join('')}</div>
     <p class="muted">Chạm từ gạch chân để xem nghĩa. Ở chế độ chỉ tiếng Anh, chạm câu để hiện bản dịch.</p>
     <button class="primary" id="ask">Trả lời câu hỏi</button>`);
   const rows = [...view.querySelectorAll('.sen')];
@@ -214,7 +219,7 @@ function questions(i) {
       act('read', first ? 30 : 10);
     }, 'Về bài đọc', () => tab('read'));
     const q = queue[0];
-    choice(`${qhead(ok, total, 'read')}<p class="muted">Theo bài đọc:</p><h2>${esc(q[0])}</h2>`, q.slice(1), q[1], right => {
+    choice(`${qhead(ok, total, 'read')}<p class="muted">Theo bài đọc:</p><h2 class="en">${esc(q[0])}</h2>`, q.slice(1), q[1], right => {
       queue.shift();
       if (right) ok++; else queue.push(q);
       feedback(right, q[1], '', step);
@@ -227,13 +232,13 @@ function questions(i) {
 function me() {
   const into = state.xp % LEVEL_XP;
   render(`<h1>Cá nhân</h1>
-    <div class="hero">${mascot()}<div class="grow"><p class="label">Cấp độ</p><h1>Cấp ${level()}</h1><progress value="${into}" max="${LEVEL_XP}"></progress>
+    <div class="hero level"><span class="big-no en">${level()}</span><div class="grow"><p class="label">Cấp độ</p><h1>Cấp ${level()}</h1><progress value="${into}" max="${LEVEL_XP}"></progress>
       <p class="label">${LEVEL_XP - into} XP nữa lên cấp ${level() + 1}</p></div></div>
     <div class="stats"><div><b>${state.xp}</b><span>tổng XP</span></div><div><b>${bestStreak()}</b><span>chuỗi dài nhất</span></div><div><b>${Object.keys(state.srs).length}</b><span>từ đã học</span></div></div>
-    <button class="row" id="w"><span class="num">${icon('words')}</span><span class="grow">Sổ từ</span>${icon('next')}</button>
-    <button class="row" id="s"><span class="num">${icon('settings')}</span><span class="grow">Cài đặt và sao lưu</span>${icon('next')}</button>
+    <div class="card rows"><button class="row" id="w"><span class="tick">${icon('words')}</span><span class="grow"><b>Sổ từ</b></span>${icon('next')}</button>
+    <button class="row" id="s"><span class="tick">${icon('settings')}</span><span class="grow"><b>Cài đặt và sao lưu</b></span>${icon('next')}</button></div>
     <h2 class="track">Huy hiệu ${earned().length}/${BADGES.length}</h2>
-    <div class="badges">${BADGES.map(([ic, name, how, f]) => { const [v, m] = f(); return `<div class="${v >= m ? 'got' : ''}"><span class="num">${icon(ic)}</span><b>${name}</b><small class="muted">${v >= m ? how : `${v}/${m}`}</small></div>`; }).join('')}</div>`);
+    <div class="badges">${BADGES.map(([ic, name, how, f]) => { const [v, m] = f(); return `<div class="${v >= m ? 'got' : ''}"><span class="seal">${icon(ic)}</span><b>${name}</b><small class="muted">${v >= m ? how : `${v}/${m}`}</small></div>`; }).join('')}</div>`);
   $('w').onclick = () => tab('words');
   $('s').onclick = () => tab('settings');
 }

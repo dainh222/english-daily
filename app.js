@@ -112,38 +112,39 @@ document.querySelectorAll('nav button').forEach(b => {
 
 const nextLesson = () => COURSE.findIndex(l => !state.done[l.id]);
 
+// Biểu đồ XP 7 ngày trong tuần
 function week() {
   const offsetToMonday = (new Date().getDay() + 6) % 7;
-  return ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((label, k) => {
-    const done = state.days.includes(day(k - offsetToMonday));
-    return `<div class="${done ? 'done' : ''} ${k === offsetToMonday ? 'now' : ''}"><span>${label}</span><i>${done ? icon('check') : ''}</i></div>`;
-  }).join('');
+  return `<div class="week">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((label, k) => {
+    const d = day(k - offsetToMonday), xp = state.log[d]?.xp || 0, done = state.days.includes(d);
+    const h = done ? Math.max(18, Math.min(100, xp / state.goal * 100)) : 0;
+    return `<div class="${k === offsetToMonday ? 'today' : ''}" aria-label="${label}: ${xp} XP"><i><b class="${xp >= state.goal ? 'full' : ''}" style="height:${h}%"></b></i><span>${label}</span></div>`;
+  }).join('')}</div>`;
 }
 
 function home() {
   const n = nextLesson(), d = due().length, t = todayLog(), h = new Date().getHours(), p = phraseOfDay();
-  const hit = t.xp >= state.goal, l = COURSE[n], u = l && unitOf(l);
-  const quest = (id, ic, name, note, ok) => `<button class="quest ${ok ? 'ok' : ''}" id="${id}"><span class="num">${icon(ok ? 'check' : ic)}</span>
-    <span class="grow"><b>${name}</b><br><small class="muted">${note}</small></span>${icon('next')}</button>`;
+  const hit = t.xp >= state.goal, l = COURSE[n];
+  const quest = (id, ic, name, note, ok) => `<button class="quest ${ok ? 'ok' : ''}" id="${id}"><span class="tick">${icon(ok ? 'check' : ic)}</span>
+    <span class="grow"><b>${name}</b><small>${note}</small></span>${icon('next')}</button>`;
   render(`
-    <header class="top"><span class="pill lv">Cấp ${level()}</span><span class="pill"><b>${state.xp}</b> XP</span>
-      <span class="pill streak" aria-label="Chuỗi ngày học">${icon('flame')}${streak()} ngày</span></header>
-    <div class="hero">${mascot(hit ? 'wow' : 'happy')}
-      <div class="grow"><p class="label">${h < 11 ? 'Chào buổi sáng!' : h < 18 ? 'Chào buổi chiều!' : 'Chào buổi tối!'}</p>
-        <h1>${hit ? 'Bạn đạt mục tiêu rồi!' : t.xp ? 'Cố thêm chút nữa nhé' : 'Hôm nay học gì nào?'}</h1></div>
-      ${ring(t.xp, state.goal)}</div>
-    ${l ? `<div class="card now" style="--c:${u.color}"><div class="head"><div><p class="tag">${esc(u.name)} · Bài ${l.no}</p><h2>${esc(l.t)}</h2>
-        <p class="muted">${WORDS[n].length} từ mới, 1 mẫu câu, +50 XP</p></div><span class="cover">${icon(u.ic)}</span></div>
-        <button class="primary" id="go">${t.lesson ? 'Học bài tiếp' : 'Bắt đầu học'}</button></div>`
-      : `<div class="card"><h2>Bạn đã học hết ${COURSE.length} bài</h2><p>Tiếp tục ôn tập để nhớ lâu.</p></div>`}
-    <h2 class="track">Luyện nhanh</h2>${methodTiles()}
-    <div class="card week">${week()}</div>
-    <div class="card quests"><h2>Nhiệm vụ hôm nay</h2>
+    <header class="top"><div class="grow"><p class="date">${new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      <h1>${h < 11 ? 'Chào buổi sáng' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối'}</h1></div>
+      <span class="streak" aria-label="Chuỗi ${streak()} ngày học">${icon('flame')}${streak()}</span></header>
+    ${l ? `<section class="hero lead"><p class="label">${l.track} · Bài ${l.no}</p><h2>${esc(l.t)}</h2>
+        <p class="words en">${WORDS[n].slice(0, 4).map(w => esc(w.en)).join('<i>/</i>')}</p>
+        <button class="primary" id="go">${t.lesson ? 'Học bài tiếp' : 'Bắt đầu học'}${icon('next')}</button></section>`
+      : `<section class="hero lead"><h2>Bạn đã học hết ${COURSE.length} bài</h2><p class="label">Tiếp tục ôn tập để nhớ lâu.</p></section>`}
+    <section class="card goal">${ring(t.xp, state.goal)}<div class="grow"><b>${hit ? 'Đạt mục tiêu hôm nay' : `Còn ${state.goal - t.xp} XP hôm nay`}</b>${week()}</div></section>
+    <h2 class="track">Luyện nhanh</h2>
+    <div class="quick">${METHODS.map(([id, ic, name]) => `<button data-m="${id}"><span>${icon(ic)}</span>${name}</button>`).join('')}</div>
+    <h2 class="track">Việc hôm nay</h2>
+    <div class="card quests">
       ${d ? quest('rev', 'clock', 'Ôn tập', `${d} từ đến hạn ôn`, false) : t.review ? quest('rv', 'clock', 'Ôn tập', 'Đã ôn hết từ đến hạn', true) : ''}
-      ${quest('rd', 'read', 'Đọc một bài song ngữ', esc(READINGS[nextRead()].t), t.read)}
-      ${quest('ph', 'practice', 'Luyện tập một lượt', 'Flashcard, ghép cặp, nghe chép hoặc mẫu câu', t.phrase || t.cards || t.match || t.dict)}
+      ${quest('rd', 'read', 'Đọc một bài song ngữ', `<span class="en">${esc(READINGS[nextRead()].t)}</span>`, t.read)}
+      ${quest('ph', 'practice', 'Luyện tập một lượt', 'Chọn cách nào cũng được', t.phrase || t.cards || t.match || t.dict)}
     </div>
-    <div class="card"><p class="muted">Câu của ngày</p><div class="head"><p class="quote">${p.html}</p>${say(p.en)}</div><p class="muted">${esc(p.vi)}</p></div>`);
+    <figure class="daily"><figcaption>Câu của ngày</figcaption><div class="head"><p class="en">${p.html}</p>${say(p.en)}</div><p class="muted">${esc(p.vi)}</p></figure>`);
   bindMethods();
   if ($('go')) $('go').onclick = () => lesson(n);
   $('rd').onclick = () => tab('read');
@@ -156,36 +157,32 @@ function list() {
   const track = state.track || COURSE[Math.max(n, 0)].track;
   const all = COURSE.map((l, i) => ({ l, i })).filter(x => x.l.track === track);
   const isDone = x => !!state.done[x.l.id], openUnit = Math.max(0, Math.floor(all.findIndex(x => !isDone(x)) / 6));
+  const total = all.filter(isDone).length;
   render(`<h1>Bài học</h1><div class="seg">${names.map(x => `<button data-t="${x}" class="${x === track ? 'on' : ''}">${x}</button>`).join('')}</div>
-    ${UNITS[track].map(([name, ic], k) => {
+    <div class="sum"><p><b>${total}</b> trên ${all.length} bài</p>${bar(total, all.length)}</div>
+    ${UNITS[track].map(([name], k) => {
       const part = all.slice(k * 6, k * 6 + 6), c = part.filter(isDone).length;
-      return `<details class="unit" style="--c:${COLORS[k]}" ${k === openUnit ? 'open' : ''}><summary><span class="cover">${icon(ic)}</span>
-        <span class="grow"><small>Chặng ${k + 1}</small><b>${name}</b>${bar(c, part.length)}</span><span class="cnt">${c}/${part.length}</span></summary>
-        ${part.map(x => `<button class="row ${isDone(x) ? 'done' : ''} ${x.i === n ? 'now' : ''}" data-i="${x.i}"><span class="num">${isDone(x) ? icon('check') : x.l.no}</span><span class="grow">${esc(x.l.t)}</span>${icon('next')}</button>`).join('')}</details>`;
+      return `<details class="unit" style="--c:${COLORS[k]}" ${k === openUnit ? 'open' : ''}><summary><span class="no">${k + 1}</span>
+        <span class="grow"><b>${name}</b><small>${c === part.length ? 'Đã hoàn thành' : `${c}/${part.length} bài`}</small></span>${icon('next')}</summary>
+        <div class="dag">${part.map(x => `<button class="row ${isDone(x) ? 'done' : ''} ${x.i === n ? 'now' : ''}" data-i="${x.i}"><span class="node">${isDone(x) ? icon('check') : x.l.no}</span>
+          <span class="grow"><b>${esc(x.l.t)}</b><small class="en">${WORDS[x.i].slice(0, 3).map(w => esc(w.en)).join(', ')}</small></span></button>`).join('')}</div></details>`;
     }).join('')}`);
   view.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { state.track = b.dataset.t; save(); list(); });
   view.querySelectorAll('.row').forEach(b => b.onclick = () => lesson(+b.dataset.i));
 }
 
 function lesson(i) {
-  const l = COURSE[i], [pat, mean, ...ex] = l.p;
+  const l = COURSE[i], u = unitOf(l), [pat, mean, ...ex] = l.p;
   render(`
-    ${backBtn('list', 'Bài học')}<div class="banner" style="--c:${unitOf(l).color}"><div class="grow"><small>${unitOf(l).name} · Bài ${l.no}</small><h1>${esc(l.t)}</h1></div>${icon(unitOf(l).ic)}</div>
-    <p class="muted">Nghe, đọc to theo, rồi làm bài kiểm tra.</p>
-    ${WORDS[i].map(w => `
-      <div class="card word">
-        <div class="head"><h2 class="grow">${esc(w.en)}</h2>${star(w.en)}${say(w.en)}</div>
-        <p class="muted">${esc(w.ipa)}</p>
-        <p><b>${esc(w.vi)}</b></p>
-        <div class="head"><p>${esc(w.ex)}<br><span class="muted">${esc(w.exVi)}</span></p>${say(w.ex)}</div>
-      </div>`).join('')}
-    <div class="card">
-      <p class="muted">Mẫu câu hôm nay</p>
-      <h2>${esc(pat)}</h2><p>${esc(mean)}</p>
-      ${ex.map(s => `<div class="head"><p>${esc(s)}</p>${say(s)}</div>`).join('')}
-    </div>
-    <button class="opt" id="fc">Học bằng flashcard</button>
-    <button class="primary" id="quiz">Làm bài kiểm tra</button>`);
+    ${backBtn('list', 'Bài học')}
+    <header class="banner"><p>${u.name} · Bài ${l.no}</p><h1>${esc(l.t)}</h1></header>
+    <div class="entries">${WORDS[i].map(w => `
+      <article class="word"><div class="head"><h2 class="en">${esc(w.en)}</h2><span class="acts">${star(w.en)}${say(w.en)}</span></div>
+        <p class="ipa">${esc(w.ipa)}</p><p class="mean">${esc(w.vi)}</p>
+        <div class="eg" role="button" data-say="${esc(w.ex)}"><p class="en">${esc(w.ex)}</p><p class="muted">${esc(w.exVi)}</p></div></article>`).join('')}</div>
+    <section class="hero pattern"><p class="label">Mẫu câu hôm nay</p><h2 class="en">${esc(pat)}</h2><p>${esc(mean)}</p>
+      ${ex.map(s => `<div class="head"><p class="en">${esc(s)}</p>${say(s)}</div>`).join('')}</section>
+    <div class="two"><button class="opt" id="fc">Flashcard</button><button class="primary" id="quiz">Làm kiểm tra</button></div>`);
   $('fc').onclick = () => flash(WORDS[i], 'list');
   $('quiz').onclick = () => quiz(i);
 }
@@ -193,7 +190,7 @@ function lesson(i) {
 function feedback(right, en, vi, next) {
   $('fb').innerHTML = `<div class="sheet ${right ? 'good' : 'bad'}"><div class="sheetin">
     <div class="head">${mascot(right ? 'wow' : 'sad')}<p class="grow"><b class="res">${right ? ['Đúng rồi!', 'Chuẩn luôn!', 'Xuất sắc!'][Math.floor(Math.random() * 3)] : 'Chưa đúng, xem lại nhé'}</b><br>
-      <b>${esc(en)}</b>${vi ? `<br>${esc(vi)}` : ''}</p>${say(en)}</div>
+      <b class="en">${esc(en)}</b>${vi ? `<br>${esc(vi)}` : ''}</p>${say(en)}</div>
     <button class="primary" id="next">Tiếp tục</button></div></div>`;
   $('next').onclick = next;
 }
@@ -245,7 +242,7 @@ function quiz(i) {
     const options = [w, ...shuffle(words.filter(x => x !== w)).slice(0, 3)];
     const listen = type === 'listen', show = o => listen ? o.en : o.vi;
     choice(`${progress}<p class="muted">${listen ? 'Nghe và chọn từ đúng' : 'Từ này nghĩa là gì?'}</p>
-      ${listen ? `<button class="big" data-say="${esc(w.en)}" aria-label="Nghe">${icon('sound')}</button>` : `<div class="head"><h2>${esc(w.en)}</h2>${say(w.en)}</div>`}`,
+      ${listen ? `<button class="big" data-say="${esc(w.en)}" aria-label="Nghe">${icon('sound')}</button>` : `<div class="head ask"><h2 class="en">${esc(w.en)}</h2>${say(w.en)}</div>`}`,
       options.map(show), show(w), answer);
     if (listen) speak(w.en);
   };
@@ -270,7 +267,7 @@ function words() {
   const show = () => {
     const q = $('q').value.trim().toLowerCase();
     $('res').innerHTML = learned.filter(w => (w.en + ' ' + w.vi).toLowerCase().includes(q)).map(w =>
-      `<div class="card head"><p><b>${esc(w.en)}</b> <span class="muted">${esc(w.ipa)}</span><br>${esc(w.vi)}</p><span class="acts">${star(w.en)}${say(w.en)}</span></div>`).join('');
+      `<div class="card head"><p><b class="en lg">${esc(w.en)}</b> <span class="ipa">${esc(w.ipa)}</span><br>${esc(w.vi)}</p><span class="acts">${star(w.en)}${say(w.en)}</span></div>`).join('');
   };
   $('q').oninput = show;
   show();

@@ -3,7 +3,7 @@
 // Nhân vật Bit: bong bóng thoại biết cười, vẽ bằng SVG
 const mascot = (mood = 'happy') => {
   const eyes = mood === 'sad' ? '<path d="M41 47q5-5 10 0M69 47q5-5 10 0"/>' : mood === 'wow' ? '<path d="M41 48q5-8 10 0M69 48q5-8 10 0"/>' : '<path d="M46 43v7M74 43v7"/>';
-  const mouth = mood === 'sad' ? '<path d="M52 66q8-7 16 0"/>' : mood === 'wow' ? '<path d="M50 59q10 16 20 0z" fill="#312e81"/>' : '<path d="M50 60q10 10 20 0"/>';
+  const mouth = mood === 'sad' ? '<path d="M52 66q8-7 16 0"/>' : mood === 'wow' ? '<path d="M50 59q10 16 20 0z" fill="#12302a"/>' : '<path d="M50 60q10 10 20 0"/>';
   return `<svg class="mascot ${mood}" viewBox="0 0 120 112" aria-hidden="true">
     <path class="arm" d="${mood === 'sad' ? 'M17 62Q6 72 9 82M103 62q11 10 8 20' : 'M17 56Q4 46 8 32M103 56q13-10 9-24'}"/>
     <path class="body" d="M36 18h48a20 20 0 0120 20v28a20 20 0 01-20 20H62L42 104V86h-6a20 20 0 01-20-20V38a20 20 0 0120-20z"/>
@@ -11,7 +11,7 @@ const mascot = (mood = 'happy') => {
 };
 
 // Mỗi chặng 6 bài: [tên, icon, màu]
-const COLORS = ['#4f46e5', '#0f766e', '#c2410c', '#be185d', '#0369a1'];
+const COLORS = ['#0f5e4c', '#1f4e79', '#6b3a63', '#8f3f24', '#5a5512'];
 const UNITS = {
   'Data Engineer': [['Nền tảng dữ liệu', 'db'], ['Kiến trúc và xử lý', 'server'], ['Vận hành hệ thống', 'wrench'], ['Kỹ thuật nâng cao', 'bolt'], ['Đi làm chuyên nghiệp', 'work']],
   'Giao tiếp chung': [['Đời sống hằng ngày', 'home'], ['Ra ngoài và công sở', 'flag'], ['Liên lạc và sinh hoạt', 'phrases'], ['Đi xa và con người', 'me'], ['Ý kiến và tương lai', 'star']],
@@ -44,21 +44,26 @@ function pick(n, ok = () => true) {
 }
 
 const METHODS = [
-  ['flash', 'cards', 'Flashcard', 'Lật thẻ, vuốt để nhớ', '#4f46e5', () => decks()],
-  ['match', 'link', 'Ghép cặp', 'Nối từ với nghĩa, tính giờ', '#0f766e', () => match()],
-  ['dict', 'ear', 'Nghe chép', 'Nghe câu rồi gõ lại', '#c2410c', () => dictation()],
-  ['phr', 'phrases', 'Mẫu câu', 'Ghép câu theo tình huống', '#be185d', () => tab('phrases')],
+  ['flash', 'cards', 'Flashcard', () => decks()],
+  ['match', 'link', 'Ghép cặp', () => match()],
+  ['dict', 'ear', 'Nghe chép', () => dictation()],
+  ['phr', 'phrases', 'Mẫu câu', () => tab('phrases')],
 ];
-const methodTiles = () => `<div class="tiles">${METHODS.map(([id, ic, name, note, color]) =>
-  `<button class="tile" data-m="${id}" style="--c:${color}"><span>${icon(ic)}</span><b>${name}</b><small>${note}</small></button>`).join('')}</div>`;
-const bindMethods = () => view.querySelectorAll('[data-m]').forEach(b => b.onclick = METHODS.find(m => m[0] === b.dataset.m)[5]);
+const bindMethods = () => view.querySelectorAll('[data-m]').forEach(b => b.onclick = METHODS.find(m => m[0] === b.dataset.m)[3]);
 
 function practice() {
-  const weak = Object.keys(state.miss).length, d = due().length;
-  render(`<h1>Luyện tập</h1><p class="muted">Chọn cách học bạn thích, cách nào cũng được cộng XP.</p>${methodTiles()}
-    <div class="stats"><div><b>${state.cards}</b><span>thẻ đã lật</span></div><div><b>${state.best ? state.best + 's' : '–'}</b><span>ghép cặp nhanh nhất</span></div><div><b>${weak}</b><span>từ hay quên</span></div></div>
-    ${d ? `<div class="card tip">${mascot('wow')}<div><h2>${d} từ đến hạn ôn</h2><p class="muted">Ôn đúng lúc sắp quên là nhớ lâu nhất.</p><button class="primary" id="rev">Ôn ngay</button></div></div>`
-      : `<div class="card tip">${mascot()}<div><h2>Mẹo nhỏ</h2><p class="muted">Đọc to từ trước khi lật thẻ. Nói ra miệng giúp nhớ tốt hơn chỉ nhìn.</p></div></div>`}`);
+  const weak = Object.keys(state.miss).length, d = due().length, w = pick(1)[0];
+  const row = (id, ic, name, note, right) => `<button class="row" data-m="${id}"><span class="tick">${icon(ic)}</span><span class="grow"><b>${name}</b><small>${note}</small></span><small class="cnt">${right}</small>${icon('next')}</button>`;
+  render(`<h1>Luyện tập</h1>
+    <button class="hero stack" data-m="flash"><div class="grow"><h2>Flashcard</h2><p class="label">Lật thẻ, vuốt phải nếu nhớ, vuốt trái nếu chưa.</p><span class="go">Chọn bộ thẻ${icon('next')}</span></div>
+      <span class="fan" aria-hidden="true"><i></i><i></i><i class="en">${esc(w.en)}</i></span></button>
+    ${d ? `<div class="card notice"><div class="grow"><b>${d} từ đến hạn ôn</b><small>Ôn đúng lúc sắp quên là nhớ lâu nhất.</small></div><button class="primary" id="rev">Ôn ngay</button></div>` : ''}
+    <div class="card rows">
+      ${row('match', 'link', 'Ghép cặp', 'Nối từ với nghĩa, có tính giờ', state.best ? `${state.best} giây` : '')}
+      ${row('dict', 'ear', 'Nghe chép', 'Nghe một câu rồi gõ lại', state.dict ? `${state.dict} lượt` : '')}
+      ${row('phr', 'phrases', 'Mẫu câu', 'Ghép câu theo tình huống đi làm', `${Object.keys(state.phr).length}/${PHRASES.length}`)}
+    </div>
+    <div class="stats"><div><b>${state.cards}</b><span>thẻ đã lật</span></div><div><b>${weak}</b><span>từ hay quên</span></div><div><b>${Object.keys(state.star).length}</b><span>từ đánh dấu</span></div></div>`);
   bindMethods();
   if ($('rev')) $('rev').onclick = () => review(shuffle(due()).slice(0, 20));
 }
@@ -74,8 +79,8 @@ function decks() {
   ];
   render(`${backBtn('practice', 'Luyện tập')}<h1>Flashcard</h1>
     <div class="seg"><button data-r="0">Anh → Việt</button><button data-r="1">Việt → Anh</button></div>
-    ${list.map(([ic, name, w, note], i) => `<button class="row" data-i="${i}" ${w.length ? '' : 'disabled'}><span class="num">${icon(ic)}</span>
-      <span class="grow"><b>${esc(name)}</b><br><small class="muted">${note}</small></span><span class="badge">${w.length}</span></button>`).join('')}`);
+    <div class="card rows">${list.map(([ic, name, w, note], i) => `<button class="row" data-i="${i}" ${w.length ? '' : 'disabled'}><span class="tick">${icon(ic)}</span>
+      <span class="grow"><b>${esc(name)}</b><small>${note}</small></span><small class="cnt">${w.length} thẻ</small></button>`).join('')}</div>`);
   const seg = () => view.querySelectorAll('[data-r]').forEach(b => b.classList.toggle('on', !!+b.dataset.r === !!state.rev));
   view.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { state.rev = !!+b.dataset.r; save(); seg(); });
   seg();
@@ -88,8 +93,8 @@ function flash(words, to, kind = 'cards') {
   const step = () => {
     if (!queue.length) return celebrate(kind === 'review' ? 'Ôn xong!' : 'Hết bộ thẻ!', `${total} thẻ, chưa nhớ ${forgot.size}.`, () => act(kind, total * (kind === 'review' ? 2 : 1)), 'Xong', () => tab(to));
     const w = queue[0], rev = state.rev;
-    const en = `<h1>${esc(w.en)}</h1><p class="ipa">${esc(w.ipa)}</p>${say(w.en)}`, vi = `<h1>${esc(w.vi)}</h1>`;
-    const ex = `<p class="ex">${esc(w.ex)}<br><span>${esc(w.exVi)}</span></p>`;
+    const en = `<h1 class="en">${esc(w.en)}</h1><p class="ipa">${esc(w.ipa)}</p>${say(w.en)}`, vi = `<h1>${esc(w.vi)}</h1>`;
+    const ex = `<p class="ex"><b class="en">${esc(w.ex)}</b><br><span>${esc(w.exVi)}</span></p>`;
     render(`${qhead(total - queue.length, total, to)}
       <div class="deck ${queue.length > 1 ? 'more' : ''}"><div class="flash" id="card" role="button" tabindex="0" aria-label="Lật thẻ"><div class="inner">
         <div class="face front">${star(w.en)}${rev ? vi : en}<small>Chạm để lật</small></div>
@@ -157,7 +162,7 @@ function flash(words, to, kind = 'cards') {
 function match() {
   const words = pick(6), t0 = Date.now();
   let left = words.length, wrong = 0, sel = null;
-  const side = (list, key) => list.map(w => `<button class="pair" data-k="${key}" data-w="${esc(w.en)}">${esc(w[key])}</button>`).join('');
+  const side = (list, key) => list.map(w => `<button class="pair ${key}" data-k="${key}" data-w="${esc(w.en)}">${esc(w[key])}</button>`).join('');
   render(`${qhead(0, words.length, 'practice')}<h1>Ghép cặp</h1><p class="muted">Chạm một từ tiếng Anh và nghĩa của nó.</p>
     <div class="pairs"><div>${side(shuffle(words), 'en')}</div><div>${side(shuffle(words), 'vi')}</div></div>`);
   view.querySelectorAll('.pair').forEach(b => b.onclick = () => {
